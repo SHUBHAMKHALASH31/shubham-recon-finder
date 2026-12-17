@@ -116,7 +116,7 @@ def main():
     if ipv4:
         info=ip_info(ipv4[0])
         if info.get("status")=="success":
-            print(f"\n{BOLD}[2] Server Location (like Shodan){END}")
+            print(f"\n{BOLD}[2] Server Location{END}")
             print(f"  Country : {info.get('country','')}")
             print(f"  City    : {info.get('city','')}, {info.get('regionName','')}")
             print(f"  Company : {info.get('org') or info.get('isp','')}")
