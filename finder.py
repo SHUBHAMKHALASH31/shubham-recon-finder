@@ -4,7 +4,7 @@ Shubham Recon Finder
 Enter a website link -> find IP, server info and hidden pages.
 Use only on your own website or a test website with permission.
 """
-import socket, ssl, sys, json, datetime, hashlib, random, string, concurrent.futures, urllib.request, urllib.error
+import socket, ssl, sys, os, json, datetime, hashlib, random, string, concurrent.futures, urllib.request, urllib.error
 from urllib.parse import urlparse
 
 GREEN="\033[92m"; RED="\033[91m"; YELLOW="\033[93m"; CYAN="\033[96m"; BOLD="\033[1m"; END="\033[0m"
@@ -209,7 +209,10 @@ def main():
             try:
                 import re
                 clean=[re.sub(r"\033\[[0-9;]*m","",line) for line in REPORT]
-                fname=f"report-{host}.txt"
+                now=datetime.datetime.now()
+                folder=os.path.join("all-reports",now.strftime("%Y-%m-%d"))
+                os.makedirs(folder,exist_ok=True)
+                fname=os.path.join(folder,f"{now.strftime('%H-%M-%S')}-report-{host}.txt")
                 with open(fname,"w") as f:
                     f.write("\n".join(clean))
                 _orig_print(f"{GREEN}Report saved: {fname}{END}")
