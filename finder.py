@@ -145,7 +145,6 @@ def main():
     cookies=headers.get("Set-Cookie","")
     if "wordpress" in cookies.lower() or "wp-" in cookies.lower(): tech.append("WordPress")
     if "PHPSESSID" in cookies: tech.append("PHP")
-    if "csrftoken" in cookies: tech.append("Django (Python)")
     if "laravel" in cookies.lower(): tech.append("Laravel")
     print(f"\n{BOLD}[4] Technology{END}")
     print(f"  {' | '.join(tech) if tech else 'Not found'}")
@@ -160,7 +159,7 @@ def main():
                 with ctx.wrap_socket(sock,server_hostname=host) as ss:
                     cert=ss.getpeercert()
             end=datetime.datetime.strptime(cert["notAfter"],"%b %d %H:%M:%S %Y %Z")
-            days=(end-datetime.datetime.utcnow()).days
+            days=(end-datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)).days
             issuer=dict(x[0] for x in cert.get("issuer",[])).get("organizationName","")
             print(f"  Issuer : {issuer}")
             print(f"  Expires: {end.date()} ({days} days left)")
@@ -199,15 +198,32 @@ def main():
         print(f"{YELLOW}Note: close or protect these pages. Hackers use these doors to enter.{END}")
     else:
         print(f"{GREEN}No hidden page found. Website looks safe.{END}")
-    try:
-        import re
-        clean=[re.sub(r"\033\[[0-9;]*m","",line) for line in REPORT]
-        fname=f"report-{host}.txt"
-        with open(fname,"w") as f:
-            f.write("\n".join(clean))
-        _orig_print(f"\nReport saved: {fname}")
-    except Exception:
-        pass
+    # Menu
+    while True:
+        _orig_print(f"\n{BOLD}What do you want to do?{END}")
+        _orig_print("  1. Save this report")
+        _orig_print("  2. Research another website")
+        _orig_print("  3. Quit")
+        choice=input("Enter your choice (1/2/3): ").strip()
+        if choice=="1":
+            try:
+                import re
+                clean=[re.sub(r"\033\[[0-9;]*m","",line) for line in REPORT]
+                fname=f"report-{host}.txt"
+                with open(fname,"w") as f:
+                    f.write("\n".join(clean))
+                _orig_print(f"{GREEN}Report saved: {fname}{END}")
+            except Exception as e:
+                _orig_print(f"{RED}Report not saved: {e}{END}")
+        elif choice=="2":
+            REPORT.clear()
+            main()
+            return
+        elif choice=="3":
+            _orig_print("Goodbye!")
+            return
+        else:
+            _orig_print(f"{YELLOW}Please enter 1, 2 or 3.{END}")
 
 if __name__=="__main__":
     main()
