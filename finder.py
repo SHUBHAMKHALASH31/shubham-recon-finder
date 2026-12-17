@@ -4,7 +4,7 @@ Shubham Recon Finder
 Enter a website link -> find IP, server info and hidden pages.
 Use only on your own website or a test website with permission.
 """
-import socket, ssl, sys, json, hashlib, random, string, concurrent.futures, urllib.request, urllib.error
+import socket, ssl, sys, json, datetime, hashlib, random, string, concurrent.futures, urllib.request, urllib.error
 from urllib.parse import urlparse
 
 GREEN="\033[92m"; RED="\033[91m"; YELLOW="\033[93m"; CYAN="\033[96m"; BOLD="\033[1m"; END="\033[0m"
@@ -82,6 +82,12 @@ def check_port(ip,port):
     except Exception:
         return None
 
+REPORT=[]
+_orig_print=print
+def print(*a,**k):
+    _orig_print(*a,**k)
+    REPORT.append(' '.join(str(x) for x in a))
+
 def main():
     banner()
     link=input(f"{YELLOW}Enter website link (like https://example.com): {END}").strip()
@@ -130,7 +136,53 @@ def main():
         else:
             print(f"  {YELLOW}No open port found{END}")
 
-    print(f"\n{BOLD}[4] Searching hidden pages ({len(PATHS)} pages, fast check together)...{END}")
+    # Technology check
+    tech=[]
+    server=headers.get("Server","")
+    powered=headers.get("X-Powered-By","")
+    if server: tech.append(server)
+    if powered: tech.append(powered)
+    cookies=headers.get("Set-Cookie","")
+    if "wordpress" in cookies.lower() or "wp-" in cookies.lower(): tech.append("WordPress")
+    if "PHPSESSID" in cookies: tech.append("PHP")
+    if "csrftoken" in cookies: tech.append("Django (Python)")
+    if "laravel" in cookies.lower(): tech.append("Laravel")
+    print(f"\n{BOLD}[4] Technology{END}")
+    print(f"  {' | '.join(tech) if tech else 'Not found'}")
+
+    # SSL check
+    print(f"\n{BOLD}[5] SSL Certificate{END}")
+    ssl_ok=False
+    if parsed.scheme=="https":
+        try:
+            ctx=ssl.create_default_context()
+            with socket.create_connection((host,443),timeout=5) as sock:
+                with ctx.wrap_socket(sock,server_hostname=host) as ss:
+                    cert=ss.getpeercert()
+            end=datetime.datetime.strptime(cert["notAfter"],"%b %d %H:%M:%S %Y %Z")
+            days=(end-datetime.datetime.utcnow()).days
+            issuer=dict(x[0] for x in cert.get("issuer",[])).get("organizationName","")
+            print(f"  Issuer : {issuer}")
+            print(f"  Expires: {end.date()} ({days} days left)")
+            ssl_ok=days>0
+        except Exception as e:
+            print(f"  {RED}SSL problem: {e}{END}")
+    else:
+        print(f"  {RED}No HTTPS. No SSL certificate.{END}")
+
+    # Security score
+    score=0; reasons=[]
+    if parsed.scheme=="https": score+=25; reasons.append("HTTPS on +25")
+    if ssl_ok: score+=25; reasons.append("SSL valid +25")
+    if "Strict-Transport-Security" in headers: score+=15; reasons.append("HSTS +15")
+    if "X-Frame-Options" in headers or "Content-Security-Policy" in headers: score+=15; reasons.append("Clickjack protection +15")
+    if "X-Content-Type-Options" in headers: score+=10; reasons.append("Content-Type protection +10")
+    if not powered: score+=10; reasons.append("Technology hidden +10")
+    color=GREEN if score>=70 else (YELLOW if score>=40 else RED)
+    print(f"\n{BOLD}[6] Security Score{END}")
+    print(f"  {color}{score}/100{END}  ({', '.join(reasons) if reasons else 'no protection found'})")
+
+    print(f"\n{BOLD}[7] Searching hidden pages ({len(PATHS)} pages, fast check together)...{END}")
     fake="".join(random.choices(string.ascii_lowercase,k=18))+"-not-exist"
     bstatus,_,bbody=fetch(base.rstrip("/")+"/"+fake,timeout=5)
     baseline=fingerprint(bstatus,bbody)
@@ -147,6 +199,15 @@ def main():
         print(f"{YELLOW}Note: close or protect these pages. Hackers use these doors to enter.{END}")
     else:
         print(f"{GREEN}No hidden page found. Website looks safe.{END}")
+    try:
+        import re
+        clean=[re.sub(r"\033\[[0-9;]*m","",line) for line in REPORT]
+        fname=f"report-{host}.txt"
+        with open(fname,"w") as f:
+            f.write("\n".join(clean))
+        _orig_print(f"\nReport saved: {fname}")
+    except Exception:
+        pass
 
 if __name__=="__main__":
     main()
