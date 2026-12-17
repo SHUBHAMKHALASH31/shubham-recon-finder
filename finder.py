@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 Shubham Recon Finder
-Website link dalo -> IP, server jaankari aur chhupe page (directory) dhundho.
-Sirf apni ya permission wali test website par chalaye.
+Enter a website link -> find IP, server info and hidden pages.
+Use only on your own website or a test website with permission.
 """
 import socket, ssl, sys, hashlib, random, string, concurrent.futures, urllib.request, urllib.error
 from urllib.parse import urlparse
@@ -56,7 +56,7 @@ def check_path(base,path,baseline):
     status,_,body=fetch(url,timeout=4)
     if not status or status not in (200,301,302,401,403):
         return None
-    # Nakli result hatao: jo page hai hi nahi, usi jaisa jawab = page nahi hai
+    # Remove false results: same reply as a page that does not exist = page is not real
     if fingerprint(status,body)==baseline:
         return None
     if baseline[0]==200 and status==200 and abs(len(body)-baseline[1])<200:
@@ -65,18 +65,18 @@ def check_path(base,path,baseline):
 
 def main():
     banner()
-    link=input(f"{YELLOW}Website ki link dalo (jaise https://example.com): {END}").strip()
+    link=input(f"{YELLOW}Enter website link (like https://example.com): {END}").strip()
     if not link:
-        print(f"{RED}Link khali hai.{END}"); return
+        print(f"{RED}Link is empty.{END}"); return
     if not link.startswith(("http://","https://")):
         link="https://"+link
     parsed=urlparse(link)
     host=parsed.hostname
     if not host:
-        print(f"{RED}Link sahi nahi hai.{END}"); return
+        print(f"{RED}Link is not correct.{END}"); return
     base=f"{parsed.scheme}://{parsed.netloc}"
 
-    print(f"\n{BOLD}[1] Website jaankari{END}")
+    print(f"\n{BOLD}[1] Website Information{END}")
     print(f"  Link   : {base}")
     print(f"  Domain : {host}")
     ips=get_ip(host)
@@ -84,17 +84,17 @@ def main():
         for ip in ips:
             print(f"  {GREEN}IP     : {ip}{END}")
     else:
-        print(f"  {RED}IP nahi mila{END}")
+        print(f"  {RED}IP not found{END}")
 
     status,headers,_=fetch(base)
-    print(f"  Status : {status if status else 'jawab nahi'}")
+    print(f"  Status : {status if status else 'no reply'}")
     for key in ("Server","X-Powered-By","Content-Type"):
         if key in headers:
             print(f"  {key}: {headers[key]}")
-    print(f"  HTTPS  : {'Ha, surakshit' if parsed.scheme=='https' else 'Nahi, khatra'}")
+    print(f"  HTTPS  : {'Yes, safe' if parsed.scheme=='https' else 'No, risky'}")
 
-    print(f"\n{BOLD}[2] Chhupe page dhundh raha hu ({len(PATHS)} page, ek saath tez check)...{END}")
-    fake="".join(random.choices(string.ascii_lowercase,k=18))+"-nahi-hai"
+    print(f"\n{BOLD}[2] Searching hidden pages ({len(PATHS)} pages, fast check together)...{END}")
+    fake="".join(random.choices(string.ascii_lowercase,k=18))+"-not-exist"
     bstatus,_,bbody=fetch(base.rstrip("/")+"/"+fake,timeout=5)
     baseline=fingerprint(bstatus,bbody)
     found=[]
@@ -105,11 +105,11 @@ def main():
                 found.append(result)
                 color=GREEN if code==200 else YELLOW
                 print(f"  {color}[{code}] /{path}{END}")
-    print(f"\n{BOLD}Result: {len(found)} page mile{END}")
+    print(f"\n{BOLD}Result: {len(found)} pages found{END}")
     if found:
-        print(f"{YELLOW}Dhyan do: mile hue page band/surakshit karo, hacker inhi darwazo se ghusta hai.{END}")
+        print(f"{YELLOW}Note: close or protect these pages. Hackers use these doors to enter.{END}")
     else:
-        print(f"{GREEN}Koi chhupa page nahi mila. Website surakshit lagti hai.{END}")
+        print(f"{GREEN}No hidden page found. Website looks safe.{END}")
 
 if __name__=="__main__":
     main()

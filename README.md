@@ -1,18 +1,18 @@
 # Shubham Recon Finder
 
-Website ki link dalo, tool batayega:
-- Website ki IP
-- Server jaankari
-- HTTPS hai ya nahi
-- Chhupe page (admin, login, backup, config jaise 68 page tez check)
+Enter a website link. The tool will show:
+- Website IP
+- Server information
+- HTTPS is on or not
+- Hidden pages (admin, login, backup, config and 68 pages, fast check)
 
-## Chalane ka tarika
+## How to run
 ```bash
-git clone <apne repo ki link>
+git clone https://github.com/SHUBHAMKHALASH31/shubham-recon-finder.git
 cd shubham-recon-finder
 python3 finder.py
 ```
-Phir website ki link dalo, jaise `https://example.com`
+Then enter a website link, like `https://example.com`
 
-## Dhyan do
-Sirf apni ya permission wali test website par chalaye.
+## Note
+Use only on your own website or a test website with permission.
