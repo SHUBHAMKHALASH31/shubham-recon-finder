@@ -4,7 +4,7 @@ Shubham Recon Finder
 Enter a website link -> find IP, server info and hidden pages.
 Use only on your own website or a test website with permission.
 """
-import socket, ssl, sys, hashlib, random, string, concurrent.futures, urllib.request, urllib.error
+import socket, ssl, sys, json, hashlib, random, string, concurrent.futures, urllib.request, urllib.error
 from urllib.parse import urlparse
 
 GREEN="\033[92m"; RED="\033[91m"; YELLOW="\033[93m"; CYAN="\033[96m"; BOLD="\033[1m"; END="\033[0m"
@@ -63,6 +63,25 @@ def check_path(base,path,baseline):
         return None
     return path,status
 
+PORTS={21:"FTP",22:"SSH",23:"Telnet",25:"SMTP",53:"DNS",80:"HTTP",110:"POP3",143:"IMAP",
+443:"HTTPS",445:"SMB",993:"IMAPS",995:"POP3S",3306:"MySQL",3389:"RDP",5432:"PostgreSQL",
+5900:"VNC",6379:"Redis",8080:"HTTP-Alt",8443:"HTTPS-Alt",27017:"MongoDB"}
+
+def ip_info(ip):
+    try:
+        req=urllib.request.Request(f"http://ip-api.com/json/{ip}",headers={"User-Agent":"ShubhamReconFinder/1.0"})
+        with urllib.request.urlopen(req,timeout=5) as r:
+            return json.loads(r.read().decode())
+    except Exception:
+        return {}
+
+def check_port(ip,port):
+    try:
+        with socket.create_connection((ip,port),timeout=1.5):
+            return port
+    except Exception:
+        return None
+
 def main():
     banner()
     link=input(f"{YELLOW}Enter website link (like https://example.com): {END}").strip()
@@ -93,7 +112,25 @@ def main():
             print(f"  {key}: {headers[key]}")
     print(f"  HTTPS  : {'Yes, safe' if parsed.scheme=='https' else 'No, risky'}")
 
-    print(f"\n{BOLD}[2] Searching hidden pages ({len(PATHS)} pages, fast check together)...{END}")
+    ipv4=[ip for ip in ips if ":" not in ip]
+    if ipv4:
+        info=ip_info(ipv4[0])
+        if info.get("status")=="success":
+            print(f"\n{BOLD}[2] Server Location (like Shodan){END}")
+            print(f"  Country : {info.get('country','')}")
+            print(f"  City    : {info.get('city','')}, {info.get('regionName','')}")
+            print(f"  Company : {info.get('org') or info.get('isp','')}")
+            print(f"  ISP     : {info.get('isp','')}")
+        print(f"\n{BOLD}[3] Open Ports check...{END}")
+        with concurrent.futures.ThreadPoolExecutor(max_workers=20) as ex:
+            open_ports=[r for r in ex.map(lambda port: check_port(ipv4[0],port), PORTS) if r]
+        if open_ports:
+            for port in sorted(open_ports):
+                print(f"  {GREEN}[OPEN] {port} - {PORTS[port]}{END}")
+        else:
+            print(f"  {YELLOW}No open port found{END}")
+
+    print(f"\n{BOLD}[4] Searching hidden pages ({len(PATHS)} pages, fast check together)...{END}")
     fake="".join(random.choices(string.ascii_lowercase,k=18))+"-not-exist"
     bstatus,_,bbody=fetch(base.rstrip("/")+"/"+fake,timeout=5)
     baseline=fingerprint(bstatus,bbody)
